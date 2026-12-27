@@ -1,6 +1,5 @@
 from __future__ import absolute_import, division, print_function, unicode_literals
 
-from itertools import count
 from matplotlib import cm, pyplot as plt
 import numpy as np
 from scipy import optimize
@@ -339,7 +338,7 @@ def corner(
         ax = axes[i][i]
         axes_diagonal.append(ax)
         peak = 0
-        edges = []
+        likelihood_data = []
         for m, Xm in enumerate(X):
             if limits is None:
                 Xm_i = Xm[i]
@@ -347,7 +346,6 @@ def corner(
                 mask = (Xm[i] >= limits[i][0]) & (Xm[i] <= limits[i][1])
                 Xm_i = Xm[i][mask]
             xlim = (Xm_i.min(), Xm_i.max())
-            edges.append([])
             if style1d in ("curve", "smooth"):
                 ho, e = np.histogram(Xm_i, bins=bins1d[m][i])
                 xo = 0.5 * (e[1:] + e[:-1])
@@ -366,7 +364,11 @@ def corner(
                     color=color1d[m],
                     density=True,
                 )  # weights=np.ones(Xm_i.size)/Xm_i.sum())
-            edges[-1].append(e)
+            if lnlike is not None and show_likelihood_1d:
+                Lm = np.asarray(lnlike[m])
+                if limits is not None:
+                    Lm = Lm[mask]
+                likelihood_data.append((Xm_i, Lm, e))
             if n.max() > peak:
                 peak = n.max()
             area = n.sum()
@@ -392,13 +394,13 @@ def corner(
                     ax.axvline(v[1], ls=ls, color=color1d[m])
                 if verbose:
                     print(f"    p{100*p:.1f} {v[0]:.3f}  {v[1]:.3f}")
-        if lnlike is not None:
-            for m, Xm, Lm, e in zip(count(), X, lnlike, edges):
-                binning = np.digitize(Xm_i, e[m])
-                xo = 0.5 * (e[m][1:] + e[m][:-1])
+        if likelihood_data:
+            for samples, Lm, e in likelihood_data:
+                binning = np.digitize(samples, e)
+                xo = 0.5 * (e[1:] + e[:-1])
                 # there can be nan's because some bins have no data
                 valid = np.array(
-                    [(len(Lm[binning == ii]) > 0) for ii in range(1, len(e[m]))]
+                    [(len(Lm[binning == ii]) > 0) for ii in range(1, len(e))]
                 )
                 Lmbinned = [
                     np.median(np.sort(Lm[binning == ii + 1])[-likesmooth:])
@@ -534,7 +536,8 @@ def corner(
                 if show_contour:  # and background != "filled":
                     ax.contour(
                         h,
-                        levels[::-1],
+                        # Sparse chains can give multiple percentiles the same level.
+                        np.unique(levels),
                         colors=color1d[m],
                         linestyles=ls2d[m],
                         extent=extent,
@@ -641,4 +644,8 @@ def _depth(L):
     Useful to assess the proper format of arguments. Returns zero if
     scalar.
     """
-    return len(np.array(L).shape)
+    # Chains have the same parameter count but may have different sample
+    # counts. Inspect one entry instead of stacking them into a single array.
+    if isinstance(L, (list, tuple)) and L:
+        return 1 + _depth(L[0])
+    return np.ndim(L)
