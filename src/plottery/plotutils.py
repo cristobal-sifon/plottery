@@ -9,7 +9,7 @@ import six
 
 
 def colorscale(array=None, vmin=None, vmax=None, n=0, log=False,
-               cmap='viridis'):
+               cmap='viridis', alpha=None):
     """
     Returns a set of colors and the associated colorscale, to be
     passed to `plt.colorbar()`
@@ -29,6 +29,10 @@ def colorscale(array=None, vmin=None, vmax=None, n=0, log=False,
         whether the colorscale should be drawn from logspace samples
     cmap : str or `matplotlib.colors.ListedColormap` instance
         colormap to be used (or its name).
+    alpha : float, optional
+        opacity of the sampled colors, from 0 (transparent) to 1
+        (opaque). By default the colormap's alpha values are preserved.
+        This does not change the colormap used for the colorbar.
 
     Returns
     -------
@@ -37,7 +41,7 @@ def colorscale(array=None, vmin=None, vmax=None, n=0, log=False,
         colormap, normalized to `vmin` and `vmax`.
 
     ** If either `array` or `n` are defined **
-    colors : array-like, shape (4,N)
+    colors : array-like, shape (N,4)
         array of RGBA colors
     colormap : `matplotlib.colors.ListedColormap` instance
         colormap, normalized to `vmin` and `vmax`.
@@ -47,9 +51,9 @@ def colorscale(array=None, vmin=None, vmax=None, n=0, log=False,
     # color-code particles according to velocity, normalizing the
     # colorbar to [0,0.8] (e.g., to compare with other similar maps)
     >>> x, y, v = np.random.random((3,100))
-    >>> colors, colormap = colorscale(array=v, vmin=0, vmax=0.8)
+    >>> colors, colormap = colorscale(array=v, vmin=0, vmax=0.8, alpha=0.5)
     >>> plt.scatter(x, y, c=colors, s=360, marker='o')
-    >>> plt.colorbar(colormap)
+    >>> plt.colorbar(colormap, ax=plt.gca())
     """
     # just in case
     assert n >= 0, 'Number `n` of samples must be >= 0'
@@ -92,7 +96,7 @@ def colorscale(array=None, vmin=None, vmax=None, n=0, log=False,
             array = np.logspace(np.log10(vmin), np.logspace(vmax), n)
         else:
             array = np.linspace(vmin, vmax, n)
-    colors = colorbar.to_rgba(array)
+    colors = colorbar.to_rgba(array, alpha=alpha)
     return colors, colorbar
 
 
