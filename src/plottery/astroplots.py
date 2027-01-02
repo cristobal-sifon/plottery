@@ -192,6 +192,7 @@ def wcslabels(
     axes_color=None,
     rotate_x=0,
     rotate_y=90,
+    color=None,
 ):
     """
     Get WCS ticklabels
@@ -206,7 +207,7 @@ def wcslabels(
         xsep    : string
                   separation of right ascension ticks in the x axis,
                   in colon-separated hms format
-        xsep    : string
+        ysep    : string
                   separation of declination ticks in the y axis, in
                   colon-separated dms format
         ax      : matplotlib.Axes instance (optional)
@@ -223,6 +224,9 @@ def wcslabels(
                   xticklabel rotation, in deg
         rotate_y : float
                   yticklabel rotation, in deg
+        color   : matplotlib color (optional)
+                  Set ticks, tick labels and spines to the same color.
+                  Overrides tick_color, label_color and axes_color.
 
     Returns
     -------
@@ -290,14 +294,11 @@ def wcslabels(
         else:
             va = "top"
         plt.setp(ax.yaxis.get_ticklabels(), rotation=rotate_y, va=va)
-        # set tick colors. Doing it here so I don't need to remember
-        # these three commands every time, plus the order seems to
-        # matter here
+        if color is not None:
+            tick_color = label_color = axes_color = color
         if axes_color is None:
             axes_color = tick_color
-        for key, spine in ax.spines.items():
+        for spine in ax.spines.values():
             spine.set_color(axes_color)
-        ax.tick_params(axis="both", which="both", colors=tick_color)
-        ax.set_xticklabels(xticklabels, color=label_color)
-        ax.set_yticklabels(yticklabels, color=label_color)
+        ax.tick_params(axis="both", which="both", color=tick_color, labelcolor=label_color)
     return [xticks, xticklabels], [yticks, yticklabels]
